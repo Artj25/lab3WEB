@@ -1,4 +1,4 @@
-# Лабораторная работа № 2 · Servlets и JSP
+# Лабораторная работа № 3 · Servlets и JSP
 
 Адаптация ветки [lab/servlets-jsp](https://github.com/Saikyow/Web/tree/lab/servlets-jsp) под вариант с четвертью круга в I четверти, прямоугольником во II и треугольником в III. Границы фигур включены.
 
