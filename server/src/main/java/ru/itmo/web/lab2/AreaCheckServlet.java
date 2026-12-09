@@ -1,12 +1,12 @@
 package ru.itmo.web.lab2;
 
 import jakarta.servlet.DispatcherType;
-import jakarta.servlet.ServletContext;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 
 import java.io.IOException;
 import java.time.LocalTime;
@@ -24,7 +24,7 @@ public class AreaCheckServlet extends HttpServlet {
             DateTimeFormatter.ofPattern("HH:mm:ss");
 
     @Override
-    protected void doGet(HttpServletRequest request, HttpServletResponse response)
+    protected void doPost(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
         if (request.getDispatcherType() != DispatcherType.FORWARD) {
             response.sendError(HttpServletResponse.SC_NOT_FOUND);
@@ -62,16 +62,19 @@ public class AreaCheckServlet extends HttpServlet {
                 LocalTime.now().format(TIME_FORMAT),
                 executionTime);
 
-        ServletContext context = getServletContext();
-        synchronized (context) {
+        HttpSession session = request.getSession();
+        synchronized (session) {
             @SuppressWarnings("unchecked")
-            List<ResultRow> previousResults = (List<ResultRow>) context.getAttribute("results");
+            List<ResultRow> previousResults =
+                    (List<ResultRow>) session.getAttribute("results");
+
             List<ResultRow> history = new ArrayList<>();
             history.add(result);
             if (previousResults != null) {
                 history.addAll(previousResults);
             }
-            context.setAttribute("results", List.copyOf(history));
+
+            session.setAttribute("results", List.copyOf(history));
         }
 
         request.setAttribute("result", result);

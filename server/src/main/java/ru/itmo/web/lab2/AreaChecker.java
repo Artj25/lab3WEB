@@ -1,3 +1,4 @@
+// проверка отрисовщика
 package ru.itmo.web.lab2;
 
 import java.math.BigDecimal;
@@ -14,22 +15,17 @@ public final class AreaChecker {
         BigDecimal y = point.y();
         BigDecimal r = point.r();
         BigDecimal halfR = r.divide(TWO);
-        BigDecimal negativeR = r.negate();
 
-        boolean inTriangle = x.signum() <= 0
-                && y.signum() <= 0
-                && x.multiply(TWO).add(y).compareTo(negativeR) >= 0;
+        boolean inSquare = x.signum() >= 0 && x.compareTo(r) <= 0
+                && y.signum() >= 0 && y.compareTo(r) <= 0;
 
-        boolean inRectangle = x.signum() <= 0
-                && x.compareTo(negativeR) >= 0
-                && y.signum() >= 0
-                && y.compareTo(halfR) <= 0;
+        boolean inTriangle = x.signum() <= 0 && y.signum() <= 0
+                && x.add(y).compareTo(halfR.negate()) >= 0;
 
-        boolean inQuarterCircle = x.signum() >= 0
-                && y.signum() >= 0
+        boolean inQuarterCircle = x.signum() >= 0 && y.signum() <= 0
                 && x.multiply(x).add(y.multiply(y))
-                    .compareTo(r.multiply(r)) <= 0;
+                .compareTo(halfR.multiply(halfR)) <= 0;
 
-        return inTriangle || inRectangle || inQuarterCircle;
+        return inSquare || inTriangle || inQuarterCircle;
     }
 }

@@ -11,15 +11,25 @@ import java.io.IOException;
 @WebServlet("/controller")
 public class ControllerServlet extends HttpServlet {
 
+    private static final String FORM_VIEW = "/WEB-INF/views/form.jsp";
+
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
         response.setHeader("Cache-Control", "no-store");
+        request.getRequestDispatcher(FORM_VIEW).forward(request, response);
+    }
 
-        boolean hasPointParam = request.getParameter("x") != null
+    @Override
+    protected void doPost(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+        response.setHeader("Cache-Control", "no-store");
+
+        boolean hasPointParams = request.getParameter("x") != null
                 || request.getParameter("y") != null
                 || request.getParameter("r") != null;
-        String destination = hasPointParam ? "/area-check" : "/WEB-INF/views/form.jsp";
+
+        String destination = hasPointParams ? "/area-check" : FORM_VIEW;
         request.getRequestDispatcher(destination).forward(request, response);
     }
 }

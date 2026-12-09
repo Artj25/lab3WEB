@@ -12,13 +12,14 @@ public final class PointValidator {
     private static final int MAX_NUMBER_LENGTH = 10;
 
     private static final List<BigDecimal> ALLOWED_X = List.of(
-            dec("-3"), dec("-2"), dec("-1"), dec("0"), dec("1"),
-            dec("2"), dec("3"), dec("4"), dec("5"));
+            dec("-4"), dec("-3"), dec("-2"), dec("-1"), dec("0"),
+            dec("1"), dec("2"), dec("3"), dec("4"));
+
     private static final List<BigDecimal> ALLOWED_R = List.of(
-            dec("1"), dec("2"), dec("3"), dec("4"), dec("5"));
+            dec("1"), dec("1.5"), dec("2"), dec("2.5"), dec("3"));
 
     private static final BigDecimal Y_MIN = dec("-5");
-    private static final BigDecimal Y_MAX = dec("5");
+    private static final BigDecimal Y_MAX = dec("3");
 
     private PointValidator() {
     }
@@ -35,15 +36,15 @@ public final class PointValidator {
         if (!fromGraph) {
             if (!containsValue(ALLOWED_X, x)) {
                 throw new IllegalArgumentException(
-                        "Допустимые значения X: -3, -2, -1, 0, 1, 2, 3, 4, 5");
+                        "Допустимые значения X: -4, -3, -2, -1, 0, 1, 2, 3, 4");
             }
             if (y.compareTo(Y_MIN) <= 0 || y.compareTo(Y_MAX) >= 0) {
-                throw new IllegalArgumentException("Y должен быть в интервале (-5; 5)");
+                throw new IllegalArgumentException("Y должен быть в интервале (-5; 3)");
             }
         }
 
         if (!containsValue(ALLOWED_R, r)) {
-            throw new IllegalArgumentException("Допустимые значения R: 1, 2, 3, 4, 5");
+            throw new IllegalArgumentException("Допустимые значения R: 1, 1.5, 2, 2.5, 3");
         }
 
         return new Point(x, y, r);

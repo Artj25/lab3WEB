@@ -4,14 +4,13 @@ const form = document.getElementById("pointForm");
 const tableBody = document.querySelector("#resultTable tbody");
 
 const Y_MIN = -5;
-const Y_MAX = 5;
+const Y_MAX = 3;
 const Y_MAX_LENGTH = 10;
 const NUMBER_PATTERN = /^-?\d+(\.\d+)?$/;
-const PREVIEW_RADIUS = 5;
+const PREVIEW_RADIUS = 3;
 
-let xEnd;
-let yCenter;
 let xCenter;
+let yCenter;
 let unitScale;
 
 function resizeCanvas() {
@@ -19,10 +18,8 @@ function resizeCanvas() {
   canvas.width = Math.round(width);
   canvas.height = Math.round(height);
 
-  xEnd = canvas.width;
-  yCenter = canvas.height / 2;
   xCenter = canvas.width / 2;
-
+  yCenter = canvas.height / 2;
   unitScale = Math.min(canvas.width, canvas.height) / 12;
 
   redrawGraph();
@@ -31,29 +28,28 @@ function resizeCanvas() {
 function drawGraph(r) {
   const scale = r * unitScale;
   const half = scale / 2;
+  const xEnd = canvas.width;
 
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.fillStyle = "#3296ef";
-  ctx.strokeStyle = "black";
 
+  // Справа сверху — квадрат со стороной R.
+  ctx.fillRect(xCenter, yCenter - scale, scale, scale);
 
-  // Справа сверху — четверть круга радиуса R.
+  // Слева снизу — треугольник с катетами R/2.
   ctx.beginPath();
   ctx.moveTo(xCenter, yCenter);
-  ctx.arc(xCenter, yCenter, scale, -Math.PI / 2, 0);
+  ctx.lineTo(xCenter - half, yCenter);
+  ctx.lineTo(xCenter, yCenter + half);
   ctx.closePath();
   ctx.fill();
 
-  // Слева снизу — треугольник с вершинами (−R/2, 0), (0, 0), (0, −R).
+  // Справа снизу — четверть круга радиуса R/2.
   ctx.beginPath();
-  ctx.moveTo(xCenter - half, yCenter);
-  ctx.lineTo(xCenter, yCenter);
-  ctx.lineTo(xCenter, yCenter + scale);
+  ctx.moveTo(xCenter, yCenter);
+  ctx.arc(xCenter, yCenter, half, 0, Math.PI / 2);
   ctx.closePath();
   ctx.fill();
-
-  // Слева сверху — прямоугольник от (−R, R/2) до (0, 0).
-  ctx.fillRect(xCenter - scale, yCenter - half, scale, half);
 
   // Оси и стрелки.
   ctx.strokeStyle = "black";
@@ -117,48 +113,38 @@ function drawAxisLabels(scale) {
   ctx.restore();
 }
 
-function drawPoint(pointX, pointY, hit) {
+function drawResultPoint(x, y, hit) {
+  const pointX = xCenter + x * unitScale;
+  const pointY = yCenter - y * unitScale;
+
   ctx.beginPath();
   ctx.arc(pointX, pointY, 5, 0, Math.PI * 2);
-  if (hit){
-    ctx.fillStyle = "green";
-  }else {
-    ctx.fillStyle = "red";
-  }
+  ctx.fillStyle = hit ? "green" : "red";
   ctx.fill();
 }
 
-function drawResultPoint(result) {
-  const pointX = xCenter + result.x * unitScale;
-  const pointY = yCenter - result.y * unitScale;
-
-  drawPoint(pointX, pointY, result.hit);
-}
-
-function drawSavedPoints(currentR) {
+function drawSavedPoints(radius) {
   for (const row of tableBody.rows) {
     const [xCell, yCell, rCell, hitCell] = row.cells;
 
-    if (Number(rCell.textContent) === currentR) {
-      drawResultPoint({
-        x: Number(xCell.textContent),
-        y: Number(yCell.textContent),
-        hit: hitCell.textContent.trim() === "Попадание"
-      });
+    if (Number(rCell.textContent) === radius) {
+      drawResultPoint(
+        Number(xCell.textContent),
+        Number(yCell.textContent),
+        hitCell.textContent.trim() === "Попадание"
+      );
     }
   }
 }
 
 function currentRadius() {
-  if (!form) {
-    return canvas.dataset.radius;
-  }
-  return form.querySelector('input[name="r"]:checked')?.value;
+  return form ? form.elements.namedItem("r").value : canvas.dataset.radius;
 }
 
 function redrawGraph() {
   const radius = currentRadius();
   drawGraph(radius ? Number(radius) : PREVIEW_RADIUS);
+
   if (radius) {
     drawSavedPoints(Number(radius));
   }
@@ -174,6 +160,7 @@ function validateY(rawY) {
   if (!NUMBER_PATTERN.test(rawY)) {
     return "Y должен быть числом, например -1.5";
   }
+
   const y = Number(rawY);
   if (y <= Y_MIN || y >= Y_MAX) {
     return `Y должен быть в интервале (${Y_MIN}; ${Y_MAX})`;
@@ -181,63 +168,86 @@ function validateY(rawY) {
   return null;
 }
 
+function postToController(action, params) {
+  const postForm = document.createElement("form");
+  postForm.method = "post";
+  postForm.action = action;
+  postForm.hidden = true;
+
+  for (const [name, value] of Object.entries(params)) {
+    const input = document.createElement("input");
+    input.type = "hidden";
+    input.name = name;
+    input.value = value;
+    postForm.append(input);
+  }
+
+  document.body.append(postForm);
+  postForm.submit();
+}
+
 if (form) {
   const xError = document.getElementById("xError");
   const yError = document.getElementById("yError");
   const rError = document.getElementById("rError");
+  const xInput = form.elements.namedItem("x");
   const yInput = form.elements.namedItem("y");
-  const radioButtons = form.querySelectorAll('input[name="r"]');
-  const returnRadius = new URLSearchParams(window.location.search).get("radius");
+  const rInput = form.elements.namedItem("r");
 
-  for (const radio of radioButtons) {
-    if (radio.value === returnRadius) {
-      radio.checked = true;
-    }
-  }
-
-  form.addEventListener("change", (event) => {
-    if (event.target.name === "r") {
-      rError.textContent = "";
-      redrawGraph();
-    }
+  rInput.addEventListener("change", () => {
+    rError.textContent = "";
+    redrawGraph();
   });
 
   form.addEventListener("submit", (event) => {
     const rawY = yInput.value.trim().replace(",", ".");
-    xError.textContent = form.querySelector('input[name="x"]:checked') ? "" : "Выберите X";
+    xError.textContent = xInput.value ? "" : "Выберите X";
     yError.textContent = validateY(rawY) ?? "";
-    rError.textContent = currentRadius() ? "" : "Выберите R";
+    rError.textContent = rInput.value ? "" : "Выберите R";
 
     if (xError.textContent || yError.textContent || rError.textContent) {
       event.preventDefault();
       return;
     }
+
     yInput.value = rawY;
   });
 
   canvas.addEventListener("click", (event) => {
-    const radius = currentRadius();
+    const radius = rInput.value;
+
     if (!radius) {
       rError.textContent = "Невозможно определить координаты. Выберите R.";
-      radioButtons[0].focus();
+      rInput.focus();
       return;
     }
 
     rError.textContent = "";
+
     const bounds = canvas.getBoundingClientRect();
     const pixelX = (event.clientX - bounds.left) * canvas.width / bounds.width;
     const pixelY = (event.clientY - bounds.top) * canvas.height / bounds.height;
     const x = (pixelX - xCenter) / unitScale;
     const y = (yCenter - pixelY) / unitScale;
 
-    const url = new URL(form.action);
-    url.searchParams.set("x", x.toFixed(6));
-    url.searchParams.set("y", y.toFixed(6));
-    url.searchParams.set("r", radius);
-    url.searchParams.set("source", "graph");
-    window.location.assign(url);
+    postToController(form.action, {
+      x: x.toFixed(6),
+      y: y.toFixed(6),
+      r: radius,
+      source: "graph"
+    });
   });
 }
+
+const backToForm = document.getElementById("backToForm");
+backToForm?.addEventListener("click", (event) => {
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
+    return;
+  }
+
+  event.preventDefault();
+  postToController(backToForm.href, {});
+});
 
 window.addEventListener("resize", resizeCanvas);
 resizeCanvas();
